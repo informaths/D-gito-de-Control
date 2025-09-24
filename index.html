@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cédula Uruguaya </title>
+  <style>
+    :root{
+      --bg1:#0ea5e9; /* celeste */
+      --bg2:#2563eb; /* azul */
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#475569;
+      --primary:#0ea5e9;
+      --primary-dark:#0369a1;
+      --ring: rgba(14,165,233,0.35);
+      --success:#16a34a;
+      --error:#b91c1c;
+    }
+    *{ box-sizing:border-box }
+    body{
+      margin:0; min-height:100dvh; display:grid; place-items:center;
+      background: radial-gradient(1200px 800px at 20% 20%, var(--bg1), transparent 60%),
+                  radial-gradient(1200px 800px at 80% 80%, var(--bg2), transparent 60%),
+                  linear-gradient(160deg, #e2f2ff, #e9f2ff 40%, #f6fbff);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Segoe UI Emoji";
+      color:var(--text);
+      padding:24px;
+    }
+    .card{
+      width:min(720px, 95vw);
+      background:var(--card);
+      border-radius:20px;
+      padding:28px;
+      box-shadow: 0 20px 60px rgba(2, 32, 71, .12);
+      border: 1px solid rgba(2,32,71,.06);
+      animation: pop .35s ease-out;
+    }
+    @keyframes pop{ from{ transform: translateY(8px); opacity:0 } to{ transform:none; opacity:1 } }
+    h1{
+      margin:0 0 6px 0; font-size:clamp(20px, 2.4vw, 28px);
+      letter-spacing:.2px;
+    }
+    p.lead{ margin:0 0 18px 0; color:var(--muted) }
+
+    .field{
+      display:flex; gap:12px; align-items:end; flex-wrap:wrap;
+      margin-top:12px;
+    }
+    label{ font-weight:600; color:var(--muted) }
+    input[type="text"]{
+      width:100%; max-width:360px;
+      border:1px solid #dbe3ef; border-radius:12px; padding:14px 14px;
+      font-size:18px; outline:none; transition:.15s border, .15s box-shadow;
+      background:#fbfdff;
+    }
+    input[type="text"]:focus{
+      border-color:var(--primary);
+      box-shadow: 0 0 0 6px var(--ring);
+    }
+    .btns{ display:flex; gap:12px; flex-wrap:wrap }
+    button{
+      appearance:none; border:0; cursor:pointer; border-radius:12px;
+      padding:12px 16px; font-weight:700; letter-spacing:.3px; font-size:16px;
+      transition: transform .06s ease, box-shadow .15s ease, background .15s ease;
+      box-shadow: 0 8px 20px rgba(2,32,71,.10);
+    }
+    .btn-primary{ background:var(--primary); color:white }
+    .btn-primary:hover{ background:var(--primary-dark) }
+    .btn-ghost{ background:#f1f5f9; color:#0f172a }
+    .btn-ghost:hover{ background:#e2e8f0 }
+    button:active{ transform: translateY(1px) }
+
+    .result{
+      margin-top:22px; display:none;
+    }
+    .pill{
+      display:inline-grid; place-items:center;
+      width:110px; height:110px; border-radius:999px;
+      background: conic-gradient(from 220deg, var(--primary), #38bdf8 40%, #93c5fd);
+      color:white; font-weight:900; font-size:46px; text-shadow:0 1px 0 rgba(0,0,0,.15);
+      box-shadow: 0 14px 40px rgba(14,165,233,.35);
+      border: 6px solid #ffffff;
+    }
+    .stack{
+      display:flex; gap:18px; align-items:center; flex-wrap:wrap;
+      background:#f8fbff; border:1px solid #e7effb; border-radius:16px; padding:16px 18px;
+    }
+    .kv{ line-height:1.3 }
+    .kv .k{ font-size:14px; color:var(--muted); font-weight:600 }
+    .kv .v{ font-size:22px; font-weight:800; letter-spacing:.3px }
+
+    .row{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:10px }
+    .badge{
+      display:inline-block; padding:6px 10px; border-radius:999px; font-size:13px; font-weight:700;
+      background:#ecfeff; color:#0e7490; border:1px solid #cffafe;
+    }
+    .error{ margin-top:10px; color:var(--error); font-weight:600 }
+    .toast{
+      position: fixed; inset:auto 16px 16px auto;
+      background:#0f172a; color:white; padding:10px 14px; border-radius:12px; font-size:14px;
+      box-shadow:0 12px 28px rgba(2,32,71,.25); opacity:0; transform: translateY(8px);
+      transition:.25s ease; pointer-events:none;
+    }
+    .toast.show{ opacity:1; transform:none }
+    footer{ margin-top:18px; color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-labelledby="title">
+    <h1 id="title">Dígito verificador — Cédula Uruguaya</h1>
+    <p class="lead">Ingresá los <strong>7 primeros dígitos</strong> (sin puntos ni guiones). El sistema calcula el <strong>dígito de control</strong> y te muestra la cédula completa.</p>
+
+    <div class="field">
+      <div style="flex:1; min-width:260px">
+        <label for="cedula7">7 dígitos</label>
+        <input id="cedula7" type="text" inputmode="numeric" maxlength="7" placeholder="Ej.: 1234567" />
+      </div>
+      <div class="btns">
+        <button class="btn-primary" id="btnCalcular">Calcular</button>
+        <button class="btn-ghost" id="btnLimpiar">Limpiar</button>
+      </div>
+    </div>
+
+    <div id="error" class="error" aria-live="polite"></div>
+
+    <div id="resultado" class="result" aria-live="polite">
+      <div class="stack">
+        <div class="pill" id="pillDV" aria-label="Dígito de control">0</div>
+        <div class="kv">
+          <div class="k">Dígito de control</div>
+          <div class="v" id="dvTexto">—</div>
+          <div class="row">
+            <span class="badge">Cédula completa</span>
+            <span class="v" id="cedulaCompleta" style="font-size:18px">—</span>
+            <button class="btn-ghost" id="btnCopiar" title="Copiar cédula completa">Copiar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer> Diseñado por: Fabricio y Robert </footer>
+  </div>
+
+  <div class="toast" id="toast">Copiado al portapapeles</div>
+
+  <script>
+    // Pesos fijos para la cédula uruguaya
+    const PESOS = [2, 9, 8, 7, 6, 3, 4];
+
+    function calcularDV(cedula7){
+      if (!/^\d{7}$/.test(cedula7)) {
+        throw new Error('Debés ingresar exactamente 7 dígitos.');
+      }
+      const digitos = cedula7.split('').map(n => parseInt(n, 10));
+      const suma = digitos.reduce((acc, d, i) => acc + d * PESOS[i], 0);
+      const resto = suma % 10;
+      return (10 - resto) % 10; // si resto es 0, DV=0
+    }
+
+    // UI
+    const $ = (sel) => document.querySelector(sel);
+    const cedulaInput = $('#cedula7');
+    const btnCalcular = $('#btnCalcular');
+    const btnLimpiar = $('#btnLimpiar');
+    const resultado = $('#resultado');
+    const pillDV = $('#pillDV');
+    const dvTexto = $('#dvTexto');
+    const cedulaCompleta = $('#cedulaCompleta');
+    const errorDiv = $('#error');
+    const btnCopiar = $('#btnCopiar');
+    const toast = $('#toast');
+
+    function mostrarToast(msg='Copiado al portapapeles'){
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1400);
+    }
+
+    function render(dv, base){
+      pillDV.textContent = dv;
+      dvTexto.textContent = String(dv);
+      cedulaCompleta.textContent = `${base}-${dv}`;
+      resultado.style.display = 'block';
+    }
+
+    function limpiar(){
+      cedulaInput.value = '';
+      resultado.style.display = 'none';
+      errorDiv.textContent = '';
+      cedulaInput.focus();
+    }
+
+    btnCalcular.addEventListener('click', () => {
+      errorDiv.textContent = '';
+      const val = cedulaInput.value.replace(/\D/g, '');
+      if (val.length !== 7) {
+        errorDiv.textContent = 'Ingresá los 7 dígitos (sin puntos ni guiones).';
+        resultado.style.display = 'none';
+        return;
+      }
+      try{
+        const dv = calcularDV(val);
+        render(dv, val);
+      }catch(err){
+        errorDiv.textContent = err.message || 'Entrada inválida';
+        resultado.style.display = 'none';
+      }
+    });
+
+    btnLimpiar.addEventListener('click', limpiar);
+
+    btnCopiar.addEventListener('click', async () => {
+      const txt = cedulaCompleta.textContent.trim();
+      if (!txt || txt === '—') return;
+      try{
+        await navigator.clipboard.writeText(txt);
+        mostrarToast();
+      }catch{
+        mostrarToast('No se pudo copiar');
+      }
+    });
+
+    // UX: permitir Enter para calcular, y filtrar no-numéricos en vivo
+    cedulaInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') btnCalcular.click();
+    });
+    cedulaInput.addEventListener('input', (ev) => {
+      const nums = ev.target.value.replace(/\D/g, '').slice(0,7);
+      if (ev.target.value !== nums) ev.target.value = nums;
+    });
+
+    // Foco inicial
+    setTimeout(() => cedulaInput.focus(), 50);
+  </script>
+</body>
+</html>
